@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>KuroNeko - Güvenli Sohbet</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+    <div class="app-container" id="app-root">
+        <div id="login-screen" class="screen">
+            <div class="brand">
+                <span class="cat-icon" aria-hidden="true">🐈‍⬛</span>
+                <h1>KuroNeko</h1>
+                <p>Modern, hızlı ve özelleştirilebilir sohbet</p>
+            </div>
+            <div class="form-group">
+                <input type="text" id="username-input" placeholder="Takma adın nedir?" autocomplete="off" aria-label="Takma ad">
+                <input type="text" id="room-input" placeholder="Oda Kodu" autocomplete="off" aria-label="Oda kodu">
+                <button id="start-btn">Sohbete Sız</button>
+            </div>
+        </div>
+
+        <div id="chat-screen" class="screen hidden">
+            <div class="chat-header">
+                <div class="header-info">
+                    <span class="status-dot"></span>
+                    <h2 id="chat-with">Oda: <span id="current-room-id">...</span></h2>
+                </div>
+                
+                <div class="chat-tools" role="toolbar" aria-label="Sohbet araçları">
+                    <label class="search-box" aria-label="Sohbet içinde ara">
+                        <span aria-hidden="true">⌕</span>
+                        <input type="search" id="chat-search-input" placeholder="Mesaj ara..." autocomplete="off">
+                    </label>
+                    <span id="unread-badge" class="unread-badge hidden" role="status">0 yeni</span>
+                </div>
+
+                <div class="header-actions">
+                    <button id="settings-btn" class="icon-button" title="Ayarlar" aria-label="Ayarlar">⚙</button>
+                    <button id="export-chat-btn" class="ghost-button">📥 İndir</button>
+                    <button id="import-chat-trigger" class="ghost-button">📤 Yükle</button>
+                    <input type="file" id="import-chat-input" accept=".json" style="display: none;">
+                </div>
+
+                <button id="leave-btn" class="danger-button">Ayrıl</button>
+            </div>
+
+            <div id="chat-messages" class="messages-container"></div>
+            <div id="typing-indicator" class="typing-indicator hidden" aria-live="polite"></div>
+            <button id="scroll-bottom-btn" class="scroll-bottom-btn hidden" aria-label="En alta in">↓</button>
+
+            <div class="chat-footer">
+                <div class="attachment-container">
+                    <button class="quick-action-btn" id="attach-main-btn" aria-label="Dosya ekle">📎</button>
+                    <div class="attachment-menu hidden" id="attach-menu">
+                        <div class="attachment-item" id="opt-media">🖼️ Medya Gönder</div>
+                        <div class="attachment-item" id="opt-file">📄 Dosya Gönder</div>
+                        <div class="attachment-item" id="opt-folder">📁 Klasör Gönder (ZIP)</div>
+                    </div>
+                </div>
+
+                <input type="file" id="input-media" accept="image/*,video/*,audio/*" style="display: none;">
+                <input type="file" id="input-file" style="display: none;">
+                <input type="file" id="input-folder" webkitdirectory directory multiple style="display: none;">
+                <input type="file" id="input-sticker-source" accept="image/*" style="display: none;">
+
+                <textarea id="message-input" rows="1" placeholder="Bir şeyler fısılda..." autocomplete="off" aria-label="Mesaj"></textarea>
+
+                <div class="inline-actions">
+                    <button class="quick-action-btn" id="opt-gif" aria-label="GIF gönder">🎬</button>
+                    <button class="quick-action-btn" id="opt-sticker" aria-label="Çıkartma oluştur">✂️</button>
+                </div>
+
+                <button id="send-btn">Gönder</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="drop-overlay" class="drop-overlay hidden">
+        <div>
+            <strong>Dosyaları bırak</strong>
+            <span>Medya, PDF, TXT, ZIP veya klasör desteklenir</span>
+        </div>
+    </div>
+
+    <div id="action-sheet-overlay" class="sheet-overlay hidden"></div>
+    <div id="action-sheet" class="bottom-sheet hidden">
+        <div class="sheet-handle"></div>
+        <div class="sheet-options">
+            <button class="sheet-option" id="sheet-copy-btn">📋 Mesajı Kopyala</button>
+            <button class="sheet-option" id="sheet-edit-btn">✏️ Mesajı Düzenle</button>
+            <button class="sheet-option delete" id="sheet-delete-btn">🗑️ Mesajı Sil</button>
+            <button class="sheet-option cancel" id="sheet-cancel-btn">Vazgeç</button>
+        </div>
+    </div>
+
+    <div id="edit-modal" class="kuro-modal">
+        <div class="modal-header">
+            <h3>Özel Mesaj Düzenleme</h3>
+            <span class="close-modal" id="close-edit-modal">&times;</span>
+        </div>
+        <div class="modal-body">
+            <input type="text" id="edit-message-input" placeholder="Mesajını güncelle...">
+            <button id="save-edit-btn">Değişiklikleri Kaydet</button>
+        </div>
+    </div>
+
+    <div id="gif-modal" class="kuro-modal">
+        <div class="modal-header">
+            <h3>🐱 Tenor GIF Odası</h3>
+            <span class="close-modal" id="close-gif-modal">&times;</span>
+        </div>
+        <div class="gif-search-bar">
+            <input type="text" id="gif-search-input" placeholder="GIF Ara...">
+            <button id="gif-search-btn">Ara</button>
+        </div>
+        <div class="gif-results-grid" id="gif-results"></div>
+    </div>
+
+    <div id="sticker-modal" class="kuro-modal">
+        <div class="modal-header">
+            <h3>✂️ Çıkartma Atölyesi</h3>
+            <span class="close-modal" id="close-sticker-modal">&times;</span>
+        </div>
+        <div class="sticker-maker-zone">
+            <canvas id="sticker-canvas" class="preview-canvas"></canvas>
+            <button id="sticker-select-btn">Resim Seç</button>
+            <button id="sticker-send-btn" class="hidden">Gönder</button>
+        </div>
+    </div>
+
+    <div id="settings-modal" class="kuro-modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div class="modal-header">
+            <div>
+                <h3 id="settings-title">Ayarlar</h3>
+                <p>Görünüm, sohbet ve performans tercihleri</p>
+            </div>
+            <span class="close-modal" id="close-settings-modal">&times;</span>
+        </div>
+
+        <div class="settings-layout">
+            <nav class="settings-tabs" aria-label="Ayar kategorileri">
+                <button class="settings-tab active" data-settings-tab="appearance">Görünüm</button>
+                <button class="settings-tab" data-settings-tab="chat">Sohbet</button>
+                <button class="settings-tab" data-settings-tab="media">Medya</button>
+                <button class="settings-tab" data-settings-tab="performance">Performans</button>
+                <button class="settings-tab" data-settings-tab="shortcuts">Kısayollar</button>
+            </nav>
+
+            <div class="settings-content">
+                <section class="settings-panel active" data-settings-panel="appearance">
+                    <label>Tema
+                        <select id="theme-preset-select">
+                            <option value="dark">Dark</option>
+                            <option value="light">Light</option>
+                            <option value="amoled">AMOLED</option>
+                            <option value="discord">Discord</option>
+                            <option value="midnight">Midnight</option>
+                            <option value="cyber">Cyber</option>
+                            <option value="custom">Kendi teman</option>
+                        </select>
+                    </label>
+                    <div class="settings-grid">
+                        <label>Ana renk <input type="color" id="theme-accent-input"></label>
+                        <label>Yazı rengi <input type="color" id="theme-text-input"></label>
+                        <label>Yazı tipi
+                            <select id="theme-font-select">
+                                <option value="'Inter', 'Segoe UI', system-ui, sans-serif">Inter / Segoe</option>
+                                <option value="'Segoe UI', system-ui, sans-serif">Segoe UI</option>
+                                <option value="'Arial', sans-serif">Arial</option>
+                                <option value="'Georgia', serif">Georgia</option>
+                                <option value="'Courier New', monospace">Monospace</option>
+                            </select>
+                        </label>
+                        <label>Arka plan resmi/GIF
+                            <input type="file" id="theme-background-file" accept="image/*,.gif">
+                        </label>
+                        <label>Balon radius <input type="range" id="theme-radius-input" min="4" max="28" value="18"></label>
+                        <label>Blur <input type="range" id="theme-blur-input" min="0" max="24" value="0"></label>
+                        <label>Saydamlık <input type="range" id="theme-opacity-input" min="70" max="100" value="100"></label>
+                        <label>Animasyon <input type="range" id="theme-motion-input" min="0" max="100" value="70"></label>
+                    </div>
+                    <div class="settings-actions">
+                        <button id="theme-export-btn">Tema JSON dışa aktar</button>
+                        <button id="theme-import-trigger">Tema JSON içe aktar</button>
+                        <button id="theme-reset-btn" class="ghost-button">Sıfırla</button>
+                        <input type="file" id="theme-import-input" accept=".json,application/json" hidden>
+                    </div>
+                </section>
+
+                <section class="settings-panel" data-settings-panel="chat">
+                    <p>Enter gönderir, Shift+Enter yeni satır açar. Sağ tık veya uzun basma mesaj menüsünü açar.</p>
+                    <label><input type="checkbox" id="compact-mode-toggle"> Kompakt mesaj görünümü</label>
+                </section>
+
+                <section class="settings-panel" data-settings-panel="media">
+                    <p>GIF favorileri ve son kullanılanlar tarayıcı depolamasında saklanır. Büyük dosyalar için üretimde ayrı upload servisi önerilir.</p>
+                </section>
+
+                <section class="settings-panel" data-settings-panel="performance">
+                    <p>Mesaj listesi DOM’da son 250 öğeyi tutacak şekilde sınırlandırılır; eski kayıtlar JSON geçmişte korunur.</p>
+                </section>
+
+                <section class="settings-panel" data-settings-panel="shortcuts">
+                    <ul class="shortcut-list">
+                        <li><kbd>Enter</kbd> Gönder</li>
+                        <li><kbd>Shift</kbd> + <kbd>Enter</kbd> Yeni satır</li>
+                        <li><kbd>Ctrl</kbd> + <kbd>K</kbd> Sohbet ara</li>
+                        <li><kbd>Esc</kbd> Açık pencereyi kapat</li>
+                    </ul>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/shared/socket-events.js"></script>
+    <script src="/vendor/jszip.min.js"></script>
+    <script src="/js/renderer.js"></script>
+</body>
+</html>
